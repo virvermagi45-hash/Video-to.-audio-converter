@@ -116,7 +116,7 @@ google-site-verification: google876dbf761d21daa7.html
             if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
         });
 
-        function handleFile(file) {
+        function handleFile(file) {if (!file.type.startsWith('video/') && !file.name.match(/\.(mp4|mov|mkv|webm|avi|3gp)$/i)) { alert('Please upload a valid video file!'); return; }
             
             selectedFile = file;
             fileName.textContent = file.name;
