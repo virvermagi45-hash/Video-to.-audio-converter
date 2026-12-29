@@ -100,7 +100,10 @@ google-site-verification: google876dbf761d21daa7.html
 
         let selectedFile = null;
 
-        
+      dropZone.addEventListener('click', (e) => {
+  if (e.target.closest('label')) return;
+  fileInput.click();
+});  
         fileInput.addEventListener('change', (e) => {
             if (e.target.files.length > 0) handleFile(e.target.files[0]);
         });
