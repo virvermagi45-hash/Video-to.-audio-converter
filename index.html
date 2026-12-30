@@ -137,60 +137,7 @@ google-site-verification: google876dbf761d21daa7.html
             downloadSection.classList.add('hidden');
         });
 
-        convertBtn.addEventListener('click', async () => {
-         if (!selectedFile) return;
-            convertBtn.disabled = true;
-            convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            progressContainer.classList.remove('hidden');
-            downloadSection.classList.add('hidden');
-
-            try { const { createFFmpeg, fetchFile } = FFmpeg;
-        const ffmpeg = createFFmpeg({ log: true });
-                if (!ffmpeg.isLoaded()) {
-                    statusText.textContent = 'Loading converter engine...';
-                    await ffmpeg.load();
-                }
-
-                statusText.textContent = 'Reading video file...';
-                const format = outputFormat.value;
-                const inputName = 'input_video';
-                const outputName = `output_audio.${format}`;
-
-                ffmpeg.FS('writeFile', inputName, await fetchFile(selectedFile));
-
-                ffmpeg.setProgress(({ ratio }) => {
-                    const percent = Math.round(ratio * 100);
-                    progressBar.style.width = `${percent}%`;
-                    progressPercent.textContent = `${percent}%`;
-                    statusText.textContent = `Converting... ${percent}%`;
-                });
-
-                statusText.textContent = 'Extracting audio...';
-                await ffmpeg.run('-i', inputName, '-vn', '-ab', '192k', outputName);
-
-                statusText.textContent = 'Preparing download...';
-                const data = ffmpeg.FS('readFile', outputName);
-
-                const blob = new Blob([data.buffer], { type: format === 'mp3' ? 'audio/mp3' : 'audio/wav' });
-                const url = URL.createObjectURL(blob);
-
-                downloadLink.href = url;
-                downloadLink.download = `${selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) || 'audio'}.${format}`;
-                
-                progressContainer.classList.add('hidden');
-                downloadSection.classList.remove('hidden');
-                convertBtn.disabled = false;
-                convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-
-} catch (error) {
-  console.error(error);
-  const msg = error?.message || String(error);
-  statusText.textContent = 'Error: ' + msg;
-  alert('Conversion failed: ' + msg);
-  progressContainer.classList.add('hidden');
-  convertBtn.disabled = false;
-  convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-   });
+        
     </script>
 </body>
 </html>
