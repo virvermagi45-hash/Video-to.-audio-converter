@@ -137,7 +137,90 @@ google-site-verification: google876dbf761d21daa7.html
             downloadSection.classList.add('hidden');
         });
 
-        
+        convertBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+
+  convertBtn.disabled = true;
+  convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
+  progressContainer.classList.remove('hidden');
+  downloadSection.classList.add('hidden');
+  statusText.textContent = 'Decoding audio in browser...';
+  progressBar.style.width = '30%';
+  if (progressPercent) progressPercent.textContent = '30%';
+
+  try {
+    const arrayBuffer = await selectedFile.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+    progressBar.style.width = '80%';
+    if (progressPercent) progressPercent.textContent = '80%';
+    statusText.textContent = 'Preparing WAV download...';
+
+    const wavBlob = audioBufferToWav(audioBuffer);
+    const url = URL.createObjectURL(wavBlob);
+    const baseName = selectedFile.name.replace(/\.[^/.]+$/, '') || 'audio';
+
+    downloadLink.href = url;
+    downloadLink.download = `${baseName}.wav`;
+
+    progressBar.style.width = '100%';
+    if (progressPercent) progressPercent.textContent = '100%';
+    progressContainer.classList.add('hidden');
+    downloadSection.classList.remove('hidden');
+    statusText.textContent = 'Done! WAV download ready.';
+
+    if (audioCtx.close) {
+      audioCtx.close().catch(() => {});
+    }
+  } catch (error) {
+    console.error(error);
+    const msg = error?.message || String(error);
+    statusText.textContent = 'Error: ' + msg;
+    alert('Conversion failed: ' + msg);
+    progressContainer.classList.add('hidden');
+  } finally {
+    convertBtn.disabled = false;
+    convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  }
+});
+
+function audioBufferToWav(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const length = buffer.length * numChannels * 2;
+  const out = new ArrayBuffer(44 + length);
+  const view = new DataView(out);
+
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + length, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, length, true);
+
+  let offset = 44;
+  for (let i = 0; i < buffer.length; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sample = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
     </script>
 </body>
 </html>
